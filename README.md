@@ -80,15 +80,15 @@ This opens your browser on the normal login page. When you finish, the terminal 
 | `qstars logout` | End the session on the server and forget it locally |
 | `qstars quota` | Show how many content and code submissions you have left this month |
 | `qstars list [--all]` | List your submissions, newest first (`--all`: everyone's, admins only) |
-| `qstars submit -t TYPE [-u URL] [-d TEXT] [-a FILE]...` | Submit something for review, optionally with attachments |
+| `qstars submit -t TYPE -u URL [-d TEXT] [-a FILE]...` | Submit something for review, optionally with attachments |
 | `qstars delete ID [-y]` | Delete a submission, after asking (`-y` skips the question) |
 
-`submit` takes `--type` (`content`, `code`, `event` or `other`; required), an optional `--url`, and the description from `--description`, or from standard input when it is piped in:
+`submit` takes `--type` (`content`, `code`, `event` or `other`; required), a required `--url`, and the description from `--description`, or from standard input when it is piped in:
 
 ```bash
 qstars submit -t content -u https://example.com/post -d "My post about hybrid search"
-qstars submit -t event < description.txt
-qstars submit -t event -d "Qdrant meetup Berlin" -a badge.png -a ticket.pdf   # with proof of attendance
+qstars submit -t event -u https://example.com/meetup < description.txt
+qstars submit -t event -u https://example.com/meetup -d "Qdrant meetup Berlin" -a badge.png -a ticket.pdf   # with proof of attendance
 ```
 
 `--attach` (`-a`) can be repeated up to 3 times. Files are checked before upload (PNG, JPG or PDF, at most 2 MB each).

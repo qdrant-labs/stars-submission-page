@@ -98,18 +98,15 @@ func (s *Submission) Validate() error {
 	if len(s.Details) > MaxDetailsLen {
 		return fmt.Errorf("%w: description is longer than %d bytes", ErrInvalid, MaxDetailsLen)
 	}
-	if s.Url != nil {
-		raw := strings.TrimSpace(*s.Url)
-		if raw == "" {
-			s.Url = nil
-		} else {
-			u, err := url.Parse(raw)
-			if err != nil || len(raw) > MaxURLLen || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-				return fmt.Errorf("%w: url must be a valid http(s) URL", ErrInvalid)
-			}
-			s.Url = &raw
-		}
+	if s.Url == nil || strings.TrimSpace(*s.Url) == "" {
+		return fmt.Errorf("%w: url is required", ErrInvalid)
 	}
+	raw := strings.TrimSpace(*s.Url)
+	u, err := url.Parse(raw)
+	if err != nil || len(raw) > MaxURLLen || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("%w: url must be a valid http(s) URL", ErrInvalid)
+	}
+	s.Url = &raw
 	return nil
 }
 

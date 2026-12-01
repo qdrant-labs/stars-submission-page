@@ -113,7 +113,7 @@ func fileCount(t *testing.T, dir string) int {
 }
 
 func submitWith(t *testing.T, e *attachEnv, u *internals.User, typ string, files ...file) *httptest.ResponseRecorder {
-	body, ct := multipartBody(t, map[string]string{"type": typ, "description": "I was there"}, files...)
+	body, ct := multipartBody(t, map[string]string{"type": typ, "description": "I was there", "url": "https://example.com/e"}, files...)
 	return e.do(t, u, "POST", "/api/submissions", ct, body)
 }
 
@@ -142,7 +142,7 @@ func TestSubmitWithAttachments(t *testing.T) {
 
 func TestSubmitWithoutAttachmentsStillWorks(t *testing.T) {
 	e := newAttachEnv(t)
-	body, _ := json.Marshal(map[string]string{"type": "content", "description": "post"})
+	body, _ := json.Marshal(map[string]string{"type": "content", "description": "post", "url": "https://example.com/p"})
 	if rec := e.do(t, &userAlice, "POST", "/api/submissions", "application/json", body); rec.Code != http.StatusOK {
 		t.Fatalf("json: %d %s", rec.Code, rec.Body)
 	}
@@ -157,7 +157,7 @@ func TestSubmitWithoutAttachmentsStillWorks(t *testing.T) {
 func TestClientCannotClaimAttachments(t *testing.T) {
 	e := newAttachEnv(t)
 	body, _ := json.Marshal(map[string]any{
-		"type": "event", "description": "x",
+		"type": "event", "description": "x", "url": "https://example.com/e",
 		"attachments": []map[string]any{{"id": "someone-elses-file", "name": "x.png", "content_type": "image/png", "size": 1}},
 	})
 	rec := e.do(t, &userAlice, "POST", "/api/submissions", "application/json", body)
@@ -168,7 +168,7 @@ func TestClientCannotClaimAttachments(t *testing.T) {
 		t.Fatalf("attachments = %+v, %v", got, err)
 	}
 	// same for the multipart "data" part
-	mb, ct := multipartBody(t, map[string]any{"type": "event", "description": "x", "attachments": []map[string]any{{"id": "zzz"}}})
+	mb, ct := multipartBody(t, map[string]any{"type": "event", "description": "x", "url": "https://example.com/e", "attachments": []map[string]any{{"id": "zzz"}}})
 	rec = e.do(t, &userAlice, "POST", "/api/submissions", ct, mb)
 	json.Unmarshal(rec.Body.Bytes(), &out)
 	if got, _ := e.app.store.GetSubmission(out.ID, userAlice); len(got.Attachments) != 0 {
@@ -219,7 +219,7 @@ func TestFailedSubmissionRemovesItsFiles(t *testing.T) {
 		t.Fatalf("status %d, files %d", rec.Code, fileCount(t, e.dir))
 	}
 	// an invalid description is rejected after the files were stored, and cleaned up
-	mb, ct := multipartBody(t, map[string]string{"type": "event", "description": "  "}, file{"x.png", smallPNG(t)})
+	mb, ct := multipartBody(t, map[string]string{"type": "event", "description": "  ", "url": "https://example.com/e"}, file{"x.png", smallPNG(t)})
 	if rec := e.do(t, &userAlice, "POST", "/api/submissions", ct, mb); rec.Code != http.StatusBadRequest || fileCount(t, e.dir) != 0 {
 		t.Fatalf("status %d, files %d", rec.Code, fileCount(t, e.dir))
 	}
@@ -227,7 +227,7 @@ func TestFailedSubmissionRemovesItsFiles(t *testing.T) {
 
 func TestPerUserAttachmentCap(t *testing.T) {
 	e := newAttachEnv(t)
-	pre := internals.Submission{SubmissionType: "event", Details: "old",
+	pre := internals.Submission{SubmissionType: "event", Details: "old", Url: func() *string { u := "https://example.com/e"; return &u }(),
 		Attachments: []internals.Attachment{{ID: "old", Name: "o.png", ContentType: "image/png", Size: internals.MaxUserAttachmentBytes - 10}}}
 	if _, err := e.app.store.PutSubmission(userAlice, pre); err != nil {
 		t.Fatal(err)

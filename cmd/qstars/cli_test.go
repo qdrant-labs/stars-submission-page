@@ -313,21 +313,31 @@ func TestSubmit(t *testing.T) {
 		t.Fatalf("sent %v, want %v", f.submitted[0], want)
 	}
 
-	// no link: the url field is left out; description from stdin
+	// description from stdin
 	root := newRootCmd()
 	out := &syncBuf{}
 	root.SetOut(out)
 	root.SetErr(out)
 	root.SetIn(strings.NewReader("a meetup\nin Berlin\n"))
-	root.SetArgs([]string{"submit", "--type", "event"})
+	root.SetArgs([]string{"submit", "--type", "event", "--url", "https://m.example"})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
 	if f.submitted[1]["description"] != "a meetup\nin Berlin" || f.submitted[1]["type"] != "event" {
 		t.Fatalf("sent %v", f.submitted[1])
 	}
-	if _, has := f.submitted[1]["url"]; has {
-		t.Fatalf("url should be omitted: %v", f.submitted[1])
+	if f.submitted[1]["url"] != "https://m.example" {
+		t.Fatalf("sent %v", f.submitted[1])
+	}
+}
+
+func TestSubmitRequiresURL(t *testing.T) {
+	f := loggedIn(t)
+	if _, err := run(t, "submit", "-t", "event", "-d", "x"); err == nil || !strings.Contains(err.Error(), "--url is required") {
+		t.Fatalf("got %v", err)
+	}
+	if len(f.submitted) != 0 {
+		t.Fatalf("request was sent: %v", f.submitted)
 	}
 }
 
@@ -349,7 +359,7 @@ func TestSubmitValidationHappensBeforeTheRequest(t *testing.T) {
 
 func TestSubmitShowsServerMessage(t *testing.T) {
 	loggedIn(t)
-	_, err := run(t, "submit", "-t", "content", "-d", "over the limit")
+	_, err := run(t, "submit", "-t", "content", "-u", "https://a.example", "-d", "over the limit")
 	if err == nil || !strings.Contains(err.Error(), "maximum number of content pieces") || strings.Contains(err.Error(), "429") {
 		t.Fatalf("error = %v", err)
 	}
@@ -429,7 +439,7 @@ func TestSubmitWithAttachments(t *testing.T) {
 	f := loggedIn(t)
 	img := pngFile(t, "badge.png")
 	pdf := writeTemp(t, "ticket.pdf", []byte("%PDF-1.4\n%%EOF\n"))
-	got, err := run(t, "submit", "-t", "event", "-d", "Berlin meetup", "-a", img, "--attach", pdf)
+	got, err := run(t, "submit", "-t", "event", "-u", "https://a.example", "-d", "Berlin meetup", "-a", img, "--attach", pdf)
 	if err != nil || !strings.Contains(got, "Submitted") {
 		t.Fatalf("%v\n%s", err, got)
 	}
@@ -453,7 +463,7 @@ func TestSubmitAttachmentChecksHappenLocally(t *testing.T) {
 		"empty":        {"-a", empty},
 		"four files":   {"-a", good, "-a", good, "-a", good, "-a", good},
 	} {
-		args = append([]string{"submit", "-t", "event", "-d", "x"}, args...)
+		args = append([]string{"submit", "-t", "event", "-u", "https://a.example", "-d", "x"}, args...)
 		if _, err := run(t, args...); err == nil {
 			t.Errorf("%s: expected an error", name)
 		}

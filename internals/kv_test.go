@@ -26,7 +26,11 @@ var alice = User{Sub: "a", Iss: "https://idp"}
 var bob = User{Sub: "b", Iss: "https://idp"}
 var admin = User{Sub: "root", Iss: "https://idp", Groups: []string{AdminGroup}}
 
-func content() Submission { return Submission{SubmissionType: "content", Details: "post"} }
+func testURL() *string { u := "https://example.com/x"; return &u }
+
+func content() Submission {
+	return Submission{SubmissionType: "content", Details: "post", Url: testURL()}
+}
 
 func TestSubmissionLifecycle(t *testing.T) {
 	s := newTestStore(t)
@@ -85,7 +89,7 @@ func TestMonthlyLimitConcurrent(t *testing.T) {
 		t.Fatalf("ok=%d limited=%d", ok, limited)
 	}
 	// events are not capped, and deleting does not free a slot
-	if _, err := s.PutSubmission(alice, Submission{SubmissionType: "event", Details: "talk"}); err != nil {
+	if _, err := s.PutSubmission(alice, Submission{SubmissionType: "event", Details: "talk", Url: testURL()}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -94,8 +98,10 @@ func TestValidation(t *testing.T) {
 	s := newTestStore(t)
 	bad := "ftp://x"
 	for _, sub := range []Submission{
-		{SubmissionType: "bogus", Details: "x"},
-		{SubmissionType: "content", Details: "  "},
+		{SubmissionType: "bogus", Details: "x", Url: testURL()},
+		{SubmissionType: "content", Details: "  ", Url: testURL()},
+		{SubmissionType: "content", Details: "x"},
+		{SubmissionType: "content", Details: "x", Url: new(string)},
 		{SubmissionType: "content", Details: "x", Url: &bad},
 	} {
 		if _, err := s.PutSubmission(alice, sub); !errors.Is(err, ErrInvalid) {
@@ -165,7 +171,9 @@ func TestOwnerIdentityIsServerSet(t *testing.T) {
 	}
 }
 
-func submissionOf(typ string) Submission { return Submission{SubmissionType: typ, Details: "thing"} }
+func submissionOf(typ string) Submission {
+	return Submission{SubmissionType: typ, Details: "thing", Url: testURL()}
+}
 
 func TestCodeSubmissions(t *testing.T) {
 	s := newTestStore(t)

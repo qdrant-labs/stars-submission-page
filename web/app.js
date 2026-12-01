@@ -418,13 +418,13 @@ $("form").addEventListener("submit", async (e) => {
   const description = $("description").value.trim();
   const url = $("url").value.trim();
   if (!description) return flash(msg, "Please add a description.");
-  if (url && !safeHref(url)) return flash(msg, "The link must be a valid http(s) URL.");
+  if (!url || !safeHref(url)) return flash(msg, "Please add a valid http(s) link.");
 
   const body = {
     type: new FormData(e.target).get("type"),
     description,
+    url,
   };
-  if (url) body.url = url;
 
   const files = [...$("files").files];
   const fileError = checkFiles(files);

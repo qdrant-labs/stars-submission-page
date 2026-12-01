@@ -66,10 +66,11 @@ for proof such as event attendance. Only admins can see them.`,
 			if err != nil {
 				return err
 			}
-			req := map[string]string{"type": typ, "description": desc}
-			if link = strings.TrimSpace(link); link != "" {
-				req["url"] = link
+			link = strings.TrimSpace(link)
+			if link == "" {
+				return errors.New("--url is required")
 			}
+			req := map[string]string{"type": typ, "description": desc, "url": link}
 			body, err := json.Marshal(req)
 			if err != nil {
 				return err
@@ -94,7 +95,7 @@ for proof such as event attendance. Only admins can see them.`,
 		},
 	}
 	cmd.Flags().StringVarP(&typ, "type", "t", "", "what you are submitting: "+strings.Join(submissionTypes, ", ")+" (required)")
-	cmd.Flags().StringVarP(&link, "url", "u", "", "link to the content or event (optional)")
+	cmd.Flags().StringVarP(&link, "url", "u", "", "link to the content, code or event (required)")
 	cmd.Flags().StringVarP(&description, "description", "d", "", `description; "-" or piped input reads it from stdin`)
 	cmd.Flags().StringArrayVarP(&attach, "attach", "a", nil, "file to attach, e.g. proof of attendance (repeatable, up to 3)")
 	cmd.MarkFlagRequired("type")
